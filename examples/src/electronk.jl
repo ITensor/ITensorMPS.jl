@@ -127,7 +127,7 @@ end
 
 function ITensors.op!(Op::ITensor, ::OpName"Adagdn", ::SiteType"ElecK", s::Index)
     Op[s' => 3, s => 1] = 1.0
-    return Op[s' => 2, s => 4] = 1.0
+    return Op[s' => 4, s => 2] = 1.0
 end
 
 function ITensors.op!(Op::ITensor, ::OpName"F", ::SiteType"ElecK", s::Index)
