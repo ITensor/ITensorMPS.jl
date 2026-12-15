@@ -38,7 +38,7 @@ function copy(P::DiskProjMPO)
         P.rpos,
         P.nsite,
         copy(P.H),
-        copy(P.LR),
+        DiskVector{ITensor}(P.LR; path = dirname(SerializedElementArrays.pathname(P.LR))),
         P.Lcache,
         P.lposcache,
         P.Rcache,

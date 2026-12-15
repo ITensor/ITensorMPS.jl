@@ -49,6 +49,26 @@ const elts = (Float32, Float64, Complex{Float32}, Complex{Float64})
     end
 end
 
+@testset "TDVP with environments on disk" begin
+    s = siteinds("S=1/2", 4)
+    os = OpSum()
+    for j in 1:3
+        os += 0.5, "S+", j, "S-", j + 1
+        os += 0.5, "S-", j, "S+", j + 1
+        os += "Sz", j, "Sz", j + 1
+    end
+    H = MPO(os, s)
+    ψ = MPS(s, ["Up", "Dn", "Up", "Dn"])
+    kwargs = (; time_step = -0.1, maxdim = 8, normalize = true)
+    reference = tdvp(H, -0.2, ψ; kwargs...)
+    for outputlevel in (0, 2)
+        result = redirect_stdout(devnull) do
+            return tdvp(H, -0.2, ψ; kwargs..., write_when_maxdim_exceeds = 1, outputlevel)
+        end
+        @test result ≈ reference
+    end
+end
+
 @testset "TDVP: Sum of Hamiltonians (eltype=$elt)" for elt in elts
     N = 10
     cutoff = 1.0e-10

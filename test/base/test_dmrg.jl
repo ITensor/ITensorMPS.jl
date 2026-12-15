@@ -126,6 +126,14 @@ using Test
         @test rproj(PH) ≈ rproj(PHdisk)
         @test PHdisk.LR isa ITensors.DiskVector{ITensor}
         @test PHdisk.LR[PHdisk.rpos] ≈ PHdisk.Rcache
+        PHdisk_copy = copy(PHdisk)
+        @test PHdisk_copy.LR isa ITensors.DiskVector{ITensor}
+        @test map(i -> isassigned(PHdisk_copy.LR, i), eachindex(PHdisk_copy.LR)) ==
+            map(i -> isassigned(PHdisk.LR, i), eachindex(PHdisk.LR))
+        env = PHdisk.LR[PHdisk.rpos]
+        @test PHdisk_copy.LR[PHdisk.rpos] ≈ env
+        PHdisk_copy.LR[PHdisk.rpos] = 2 * env
+        @test PHdisk.LR[PHdisk.rpos] ≈ env
         position!(PH, psi, N)
         @test PH.lpos == N - 1
     end
