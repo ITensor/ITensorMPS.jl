@@ -27,7 +27,7 @@ import Base: !, # functions
     isapprox, isassigned, isempty, isless, isreal, iszero, iterate, keys, lastindex, length,
     map, map!, ndims, print, promote_rule, push!, real, resize!, setdiff, setdiff!,
     setindex!, show, similar, size, summary, truncate, zero
-import SerializedElementArrays: disk
+import SerializedElementArrays: SerializedElementArrays, disk
 using ITensors.Ops: Trotter
 using ITensors.SiteTypes: @OpName_str, @SiteType_str, @StateName_str, @TagType_str,
     @ValName_str, OpName, SiteType, StateName, TagType, ValName, ops

@@ -61,7 +61,7 @@ function alternating_update(
                 maxdim[sweep] > write_when_maxdim_exceeds
             if outputlevel >= 2
                 println(
-                    "write_when_maxdim_exceeds = $write_when_maxdim_exceeds and maxdim(sweeps, sw) = $(maxdim(sweeps, sweep)), writing environment tensors to disk"
+                    "write_when_maxdim_exceeds = $write_when_maxdim_exceeds and maxdim[$sweep] = $(maxdim[sweep]), writing environment tensors to disk"
                 )
             end
             reduced_operator = disk(reduced_operator)
