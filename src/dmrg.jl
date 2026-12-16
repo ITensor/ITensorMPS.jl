@@ -55,6 +55,27 @@ function dmrg(H::MPO, Ms::Vector{MPS}, psi0::MPS, sweeps::Sweeps; weight = true,
     return dmrg(PMM, psi0, sweeps; kwargs...)
 end
 
+function dmrg(
+        Hs::Vector{MPO}, Ms::Vector{MPS}, psi0::MPS, sweeps::Sweeps; weight = true, kwargs...
+    )
+    for H in Hs
+        check_hascommoninds(siteinds, H, psi0)
+        check_hascommoninds(siteinds, H, psi0')
+    end
+    for M in Ms
+        check_hascommoninds(siteinds, M, psi0)
+    end
+    if weight <= 0
+        error(
+            "weight parameter should be > 0.0 in call to excited-state dmrg (value passed was weight=$weight)"
+        )
+    end
+    Hs = permute.(Hs, Ref((linkind, siteinds, linkind)))
+    Ms = permute.(Ms, Ref((linkind, siteinds, linkind)))
+    PMM = ProjMPO_MPS(Hs, Ms; weight)
+    return dmrg(PMM, psi0, sweeps; kwargs...)
+end
+
 using NDTensors.TypeParameterAccessors: set_eltype, unwrap_array_type
 """
     dmrg(H::MPO, psi0::MPS; kwargs...)
@@ -80,6 +101,8 @@ each step of the DMRG algorithm when optimizing the MPS.
 
     dmrg(H::MPO, Ms::Vector{MPS}, psi0::MPS; weight=1.0, kwargs...)
     dmrg(H::MPO, Ms::Vector{MPS}, psi0::MPS, sweeps::Sweeps; weight=1.0, kwargs...)
+    dmrg(Hs::Vector{MPO}, Ms::Vector{MPS}, psi0::MPS; weight=1.0, kwargs...)
+    dmrg(Hs::Vector{MPO}, Ms::Vector{MPS}, psi0::MPS, sweeps::Sweeps; weight=1.0, kwargs...)
 
 Use the density matrix renormalization group (DMRG) algorithm
 to optimize a matrix product state (MPS) such that it is the
@@ -90,6 +113,7 @@ constraint is approximately enforced by adding to `H` terms of
 the form `w|M1><M1| + w|M2><M2| + ...` where `Ms=[M1, M2, ...]` and
 `w` is the "weight" parameter, which can be adjusted through the
 optional `weight` keyword argument.
+For a vector of MPOs `Hs`, `H` is the sum of its terms, evaluated one MPO at a time.
 
 !!! note
 

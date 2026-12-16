@@ -1,8 +1,10 @@
-mutable struct ProjMPO_MPS
-    PH::ProjMPO
+mutable struct ProjMPO_MPS{P <: Union{ProjMPO, ProjMPOSum}}
+    PH::P
     pm::Vector{ProjMPS}
     weight::Float64
 end
+
+ProjMPO_MPS(PH, pm, weight) = ProjMPO_MPS{typeof(PH)}(PH, pm, weight)
 
 copy(P::ProjMPO_MPS) = ProjMPO_MPS(copy(P.PH), copy.(P.pm), P.weight)
 
@@ -10,12 +12,16 @@ function ProjMPO_MPS(H::MPO, mpsv::Vector{MPS}; weight = 1.0)
     return ProjMPO_MPS(ProjMPO(H), [ProjMPS(m) for m in mpsv], weight)
 end
 
+function ProjMPO_MPS(Hs::Vector{MPO}, mpsv::Vector{MPS}; weight = 1.0)
+    return ProjMPO_MPS(ProjMPOSum(Hs), [ProjMPS(m) for m in mpsv], weight)
+end
+
 ProjMPO_MPS(H::MPO, Ms::MPS...; weight = 1.0) = ProjMPO_MPS(H, [Ms...], weight)
 
 nsite(P::ProjMPO_MPS) = nsite(P.PH)
 
 function set_nsite!(Ps::ProjMPO_MPS, nsite)
-    set_nsite!(Ps.PH, nsite)
+    Ps.PH = set_nsite!(Ps.PH, nsite)
     for P in Ps.pm
         set_nsite!(P, nsite)
     end
@@ -51,7 +57,7 @@ end
 Base.size(P::ProjMPO_MPS) = size(P.H)
 
 function position!(P::ProjMPO_MPS, psi::MPS, pos::Int)
-    position!(P.PH, psi, pos)
+    P.PH = position!(P.PH, psi, pos)
     for p in P.pm
         position!(p, psi, pos)
     end
