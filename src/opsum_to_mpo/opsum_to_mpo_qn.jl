@@ -33,7 +33,10 @@ function qn_svdMPO(
         return q
     end
 
+    auto_fermion = using_auto_fermion() && any(isfermionic, sites)
     Hflux = -calcQN(terms(first(terms(os))))
+    # Route the flux through the ending state for non-conserved (odd-parity) terms
+    swap_ends = auto_fermion && (Hflux != QN())
 
     rightmap = Dict{Pair{Vector{Op}, QN}, Int}()
     next_rightmap = Dict{Pair{Vector{Op}, QN}, Int}()
@@ -186,10 +189,12 @@ function qn_svdMPO(
         # Helper functions to compute block locations
         # of various blocks within the onsite blocks,
         # begin blocks, etc.
-        loc_onsite(rq, cq) = Block(nblocks(ll), 1)
-        loc_begin(rq, cq) = Block(nblocks(ll), qnblock(rl, cq))
+        _startblock(x) = swap_ends ? 1 : nblocks(x)
+        _endblock(x) = swap_ends ? nblocks(x) : 1
+        loc_onsite(rq, cq) = Block(_startblock(ll), _endblock(rl))
+        loc_begin(rq, cq) = Block(_startblock(ll), qnblock(rl, cq))
         loc_cont(rq, cq) = Block(qnblock(ll, rq), qnblock(rl, cq))
-        loc_end(rq, cq) = Block(qnblock(ll, rq), 1)
+        loc_end(rq, cq) = Block(qnblock(ll, rq), _endblock(rl))
 
         for (loc, block) in (
                 (loc_onsite, onsite_block),
@@ -209,20 +214,19 @@ function qn_svdMPO(
                     # By convention, if `Op` has no blocks it has a flux
                     # of `nothing`, catch this case
                     cq -= sq
+                end
+                b = loc(rq, cq)
 
-                    if using_auto_fermion()
-                        # <fermions>:
-                        # MPO is defined with Index order
-                        # of (rl,s[n]',s[n],cl) where rl = row link, cl = col link
-                        # so compute sign that would result by permuting cl from
-                        # second position to last position:
-                        if fparity(sq) == 1 && fparity(cq) == 1
-                            Op .*= -1
-                        end
+                if !isnothing(sq) && auto_fermion
+                    # <fermions>:
+                    # MPO is defined with Index order
+                    # of (rl,s[n]',s[n],cl) where rl = row link, cl = col link
+                    # so compute sign that would result by permuting cl from
+                    # second position to last position:
+                    if fparity(sq) == 1 && fparity(flux(rl, Block(b[2]))) == 1
+                        Op .*= -1
                     end
                 end
-
-                b = loc(rq, cq)
                 T = ITensors.NDTensors.BlockSparseTensor(ValType, [b], (dag(ll), rl))
                 T[b] .= M
 
@@ -232,24 +236,32 @@ function qn_svdMPO(
 
         # Put in ending identity operator
         Id = op("Id", sites[n])
-        b = Block(1, 1)
+        b = Block(_endblock(ll), _endblock(rl))
         T = ITensors.NDTensors.BlockSparseTensor(ValType, [b], (dag(ll), rl))
         T[b] = 1
         H[n] += (itensor(T) * Id)
 
         # Put in starting identity operator
-        b = Block(nblocks(ll), nblocks(rl))
+        b = Block(_startblock(ll), _startblock(rl))
         T = ITensors.NDTensors.BlockSparseTensor(ValType, [b], (dag(ll), rl))
         T[b] = 1
         H[n] += (itensor(T) * Id)
     end # for n in 1:N
 
     L = ITensor(llinks[1])
-    L[llinks[1] => end] = 1.0
+    if swap_ends
+        L[llinks[1] => 1] = 1.0
+    else
+        L[llinks[1] => end] = 1.0
+    end
     H[1] *= L
 
     R = ITensor(dag(llinks[N + 1]))
-    R[dag(llinks[N + 1]) => 1] = 1.0
+    if swap_ends
+        R[dag(llinks[N + 1]) => end] = 1.0
+    else
+        R[dag(llinks[N + 1]) => 1] = 1.0
+    end
     H[N] *= R
 
     return H

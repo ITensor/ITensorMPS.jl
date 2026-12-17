@@ -166,6 +166,7 @@ end #remove_dups!
 
 function sorteachterm(os::OpSum, sites)
     os = copy(os)
+    auto_fermion = using_auto_fermion() && any(isfermionic, sites)
 
     for (j, t) in enumerate(os)
         if maximum(ITensors.sites(t)) > length(sites)
@@ -194,7 +195,7 @@ function sorteachterm(os::OpSum, sites)
         t_parity = +1
         for n in reverse(1:Nt)
             site_n = only(site(t[n]))
-            if !using_auto_fermion() && (t_parity == -1) && (site_n < prevsite)
+            if !auto_fermion && (t_parity == -1) && (site_n < prevsite)
                 # Insert local piece of Jordan-Wigner string emanating
                 # from fermionic operators to the right
                 # (Remaining F operators will be put in by svdMPO)
@@ -211,8 +212,12 @@ function sorteachterm(os::OpSum, sites)
             end
         end
 
-        (t_parity == -1) &&
-            error("Parity-odd fermionic terms not yet supported by OpSum to MPO conversion")
+        if t_parity == -1 && !auto_fermion
+            # Extend the Jordan-Wigner string from the leftmost operator
+            # to the left edge of the system
+            Fops = [Op("F", s) for s in 1:(only(site(t[1])) - 1)]
+            t = coefficient(t) * Prod(vcat(Fops, terms(t)))
+        end
 
         # Keep only fermionic op positions (non-zero entries)
         filter!(!iszero, perm)
