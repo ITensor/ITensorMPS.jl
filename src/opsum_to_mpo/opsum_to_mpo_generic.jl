@@ -211,8 +211,16 @@ function sorteachterm(os::OpSum, sites)
             end
         end
 
-        (t_parity == -1) &&
-            error("Parity-odd fermionic terms not yet supported by OpSum to MPO conversion")
+        if t_parity == -1
+            using_auto_fermion() &&
+                error(
+                    "Parity-odd fermionic terms not yet supported by OpSum to MPO conversion"
+                )
+            # Extend the Jordan-Wigner string from the leftmost operator
+            # to the left edge of the system
+            Fops = [Op("F", s) for s in 1:(only(site(t[1])) - 1)]
+            t = coefficient(t) * Prod(vcat(Fops, terms(t)))
+        end
 
         # Keep only fermionic op positions (non-zero entries)
         filter!(!iszero, perm)

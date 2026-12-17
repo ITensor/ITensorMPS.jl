@@ -962,6 +962,50 @@ end
         @test inner(pd00', M2, p00d) ≈ +1.0
     end
 
+    @testset "Parity-odd Fermionic Operators" begin
+        s = siteinds("Fermion", 5)
+        p0 = MPS(s, [1, 1, 1, 1, 1])
+        p1 = MPS(s, [1, 1, 2, 1, 1])
+        p2 = MPS(s, [1, 2, 1, 1, 1])
+        p3 = MPS(s, [1, 2, 2, 1, 1])
+
+        a = OpSum()
+        a += "C", 3
+        M = MPO(a, s)
+        @test inner(p0', M, p1) ≈ +1.0
+        @test inner(p2', M, p3) ≈ -1.0
+        @test inner(p0', M, p2) ≈ 0.0
+
+        # Leftmost site needs no Jordan-Wigner string
+        a = OpSum()
+        a += "Cdag", 1
+        @test inner(MPS(s, [2, 1, 1, 1, 1])', MPO(a, s), p0) ≈ +1.0
+
+        # Mixed even- and odd-parity terms
+        a = OpSum()
+        a += "C", 3
+        a += 2.0, "Cdag", 1, "C", 3
+        M = MPO(a, s)
+        @test inner(p0', M, p1) ≈ +1.0
+        @test inner(MPS(s, [2, 2, 1, 1, 1])', M, p3) ≈ -2.0
+
+        # Dense and QN-conserving Electron sites
+        for conserve_qns in (false, true)
+            s = siteinds("Electron", 3; conserve_qns)
+            a = OpSum()
+            a += "Cup", 3
+            M = MPO(a, s)
+            psi = MPS(s, ["0", "Up", "Up"])
+            @test inner(MPS(s, ["0", "Up", "0"])', M, psi) ≈ -1.0
+        end
+
+        # Auto-fermion mode does not support parity-odd terms
+        s = siteinds("Electron", 3)
+        ITensors.enable_auto_fermion()
+        @test_throws ErrorException MPO(a, s)
+        ITensors.disable_auto_fermion()
+    end
+
     @testset "Chemical Hamiltonian Test" begin
         for auto_fermion in [false, true]
             if auto_fermion
