@@ -1,13 +1,27 @@
 @eval module $(gensym())
-using ITensorMPS:
-    AbstractObserver, MPO, MPS, OpSum, apply, expect, inner, random_mps, siteinds, tdvp
+using ITensorMPS: AbstractObserver, MPO, MPS, OpSum, apply, expect, exponentiate_updater,
+    inner, random_mps, siteinds, tdvp
 using ITensors: ITensors, ITensor, dag, noprime, op, prime, scalar
 using KrylovKit: exponentiate
-using LinearAlgebra: norm
+using LinearAlgebra: Diagonal, norm
 using Observers: observer
 using StableRNGs: StableRNG
 using Test: @test, @test_throws, @testset
 const elts = (Float32, Float64, Complex{Float32}, Complex{Float64})
+@testset "Eager convergence in the TDVP exponentiate backend" begin
+    energies = collect(1.0:40.0)
+    H = Diagonal(energies)
+    x = ones(length(energies))
+    time_step = -0.001im
+    internal_kwargs = (; time_step)
+    y, default = exponentiate_updater(H, x; internal_kwargs)
+    _, eager = exponentiate_updater(H, x; internal_kwargs, eager = true)
+    z, full = exponentiate_updater(H, x; internal_kwargs, eager = false)
+    @test default.info.numops == eager.info.numops < full.info.numops
+    @test y ≈ exp.(time_step .* energies) .* x
+    @test z ≈ y
+end
+
 @testset "Basic TDVP (eltype=$elt)" for elt in elts
     N = 10
     cutoff = eps(real(elt)) * 10^4

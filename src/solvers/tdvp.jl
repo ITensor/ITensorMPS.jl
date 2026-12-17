@@ -1,8 +1,8 @@
 using ITensors: @Algorithm_str, Algorithm
 using KrylovKit: exponentiate
 
-function exponentiate_updater(operator, init; internal_kwargs, kwargs...)
-    state, info = exponentiate(operator, internal_kwargs.time_step, init; kwargs...)
+function exponentiate_updater(operator, init; internal_kwargs, eager = true, kwargs...)
+    state, info = exponentiate(operator, internal_kwargs.time_step, init; eager, kwargs...)
     return state, (; info)
 end
 
@@ -64,6 +64,20 @@ exponentiation of `operator`.
 Specify one of `time_step` or `nsteps`. If they are both specified, they
 must satisfy `time_step * nsteps == t`. If neither are specified, the
 default is `nsteps=1`, which means that `time_step == t`.
+
+Pass keyword arguments to the local updater in a named tuple with
+`updater_kwargs`. The default `"exponentiate"` backend calls
+[`KrylovKit.exponentiate`](https://jutho.github.io/KrylovKit.jl/stable/man/matfun/#KrylovKit.exponentiate)
+with `eager=true`. This checks convergence after each Krylov expansion and
+can save applications of the effective Hamiltonian for short time steps.
+The extra checks can add overhead when most of the Krylov basis is needed.
+
+To restore the previous behavior, pass `updater_kwargs=(; eager=false)`.
+This example also sets the local solver tolerance.
+
+```julia
+tdvp(H, -0.1im, psi; updater_kwargs=(; tol=1e-12, eager=false))
+```
 
 Returns:
 

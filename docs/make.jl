@@ -44,6 +44,7 @@ makedocs(;
                 "Observer.md",
                 "DMRGObserver.md",
             ],
+            "TDVP" => "TDVP.md",
             "OpSum" => "OpSum.md",
         ],
         "Frequently Asked Questions" =>
