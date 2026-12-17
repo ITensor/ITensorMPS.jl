@@ -7,6 +7,7 @@ function svdMPO(
         cutoff = 1.0e-15
     )::MPO where {C}
     N = length(sites)
+    auto_fermion = using_auto_fermion() && any(isfermionic, sites)
 
     # Specifying the element type with `Matrix{ValType}[...]` improves type inference and therefore efficiency.
     # See https://github.com/ITensor/ITensors.jl/pull/1183.
@@ -46,7 +47,7 @@ function svdMPO(
                 site_coef = coefficient(term)
             end
             if isempty(onsite)
-                if !using_auto_fermion() && isfermionic(right, sites)
+                if !auto_fermion && isfermionic(right, sites)
                     push!(onsite, Op("F", n))
                 else
                     push!(onsite, Op("Id", n))
